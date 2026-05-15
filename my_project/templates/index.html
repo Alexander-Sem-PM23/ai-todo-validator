@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI ToDo List - Freshcode Practice</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f0f0f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .container { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 100%; max-width: 400px; }
+        h2 { color: #4b0082; text-align: center; margin-bottom: 25px; text-transform: uppercase; letter-spacing: 1px; }
+        .input-group { display: flex; gap: 10px; margin-bottom: 15px; }
+        input[type="text"] { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 8px; outline: none; transition: 0.3s; }
+        input[type="text"]:focus { border-color: #4b0082; box-shadow: 0 0 5px rgba(75, 0, 130, 0.2); }
+        button#addBtn { background-color: #4b0082; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        button#addBtn:hover { background-color: #5a0095; transform: translateY(-1px); }
+        .error-msg { color: #ff4d4d; font-size: 13px; margin-bottom: 15px; display: none; text-align: center; font-weight: bold; }
+        ul { list-style: none; padding: 0; }
+        li { background: #f9f9ff; margin-bottom: 10px; padding: 12px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid #4b0082; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        .delete-btn { color: #ff4d4d; cursor: pointer; font-weight: bold; padding: 5px 10px; border-radius: 5px; transition: 0.2s; }
+        .delete-btn:hover { background: #fff1f1; }
+        .footer { font-size: 11px; color: #888; text-align: center; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🎯 AI ToDo List</h2>
+    
+    <div class="input-group">
+        <input type="text" id="todoInput" placeholder="Що потрібно зробити?">
+        <button id="addBtn" onclick="addTodo()">Додати</button>
+    </div>
+    
+    <div id="errorBox" class="error-msg"></div>
+
+    <ul id="todoList"></ul>
+
+    <div class="footer">
+        Продвинутий рівень: Flask Backend + JSON Storage<br>
+        AI Валідація (за мотивами Лекції 3 про TensorFlow)
+    </div>
+</div>
+
+<script>
+    // Загрузка списка при открытии страницы
+    async function fetchTodos() {
+        const response = await fetch('/api/todos');
+        const todos = await response.json();
+        const list = document.getElementById('todoList');
+        list.innerHTML = '';
+        todos.forEach((todo, index) => {
+            const li = document.createElement('li');
+            li.innerHTML = `
+                <span>${todo.text}</span>
+                <span class="delete-btn" onclick="deleteTodo(${index})">✕</span>
+            `;
+            list.appendChild(li);
+        });
+    }
+
+    // Добавление новой задачи
+    async function addTodo() {
+        const input = document.getElementById('todoInput');
+        const errorBox = document.getElementById('errorBox');
+        const text = input.value.trim();
+
+        if (!text) return;
+
+        const response = await fetch('/api/todos', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: text })
+        });
+
+        if (response.status === 400) {
+            const data = await response.json();
+            errorBox.innerText = data.error;
+            errorBox.style.display = 'block';
+        } else {
+            errorBox.style.display = 'none';
+            input.value = '';
+            fetchTodos();
+        }
+    }
+
+    // Удаление задачи
+    async function deleteTodo(index) {
+        await fetch(`/api/todos/${index}`, { method: 'DELETE' });
+        fetchTodos();
+    }
+
+    // Первоначальная загрузка
+    fetchTodos();
+</script>
+
+</body>
+</html>
